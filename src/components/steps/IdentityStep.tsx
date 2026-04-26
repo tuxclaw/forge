@@ -1,46 +1,37 @@
-import data from '@emoji-mart/data';
-import { Picker } from 'emoji-mart';
-import { useEffect, useRef, useState } from 'react';
-import type { Emoji } from '@emoji-mart/data';
-import type { StepProps } from '../../types';
 
-type SelectedEmoji = Emoji & {
-  native: string;
-};
+import { useEffect, useRef, useState } from 'react';
+import type { StepProps } from '../../types';
 
 export const IdentityStep = ({ formData, updateFormData }: StepProps) => {
   const [isPickerOpen, setIsPickerOpen] = useState(false);
-  const pickerHostRef = useRef<HTMLDivElement>(null);
+  const pickerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (!isPickerOpen || !pickerHostRef.current) {
-      return undefined;
-    }
+    if (!isPickerOpen) return undefined;
 
-    const picker = new Picker({
-      data,
-      dynamicWidth: true,
-      emojiButtonSize: 36,
-      emojiSize: 24,
-      maxFrequentRows: 2,
-      navPosition: 'bottom',
-      onClickOutside: () => setIsPickerOpen(false),
-      onEmojiSelect: (emoji: SelectedEmoji) => {
-        updateFormData({ emoji: emoji.native });
+    const handleEmojiSelect = (e: CustomEvent) => {
+      updateFormData({ emoji: e.detail.native });
+      setIsPickerOpen(false);
+    };
+
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (!target.closest('em-emoji-picker') && !target.closest('[data-emoji-trigger]')) {
         setIsPickerOpen(false);
-      },
-      perLine: 8,
-      previewPosition: 'none',
-      searchPosition: 'sticky',
-      skinTonePosition: 'search',
-      theme: 'dark',
-    });
+      }
+    };
 
-    const pickerElement = picker as unknown as HTMLElement;
-    pickerHostRef.current.appendChild(pickerElement);
+    const picker = pickerRef.current;
+    if (picker) {
+      picker.addEventListener('emoji-select', handleEmojiSelect as EventListener);
+    }
+    document.addEventListener('click', handleClickOutside);
 
     return () => {
-      pickerElement.remove();
+      if (picker) {
+        picker.removeEventListener('emoji-select', handleEmojiSelect as EventListener);
+      }
+      document.removeEventListener('click', handleClickOutside);
     };
   }, [isPickerOpen, updateFormData]);
 
@@ -61,7 +52,7 @@ export const IdentityStep = ({ formData, updateFormData }: StepProps) => {
           <input
             aria-label="Selected emoji"
             className="input min-h-14 max-w-32 cursor-pointer text-center text-2xl"
-            onClick={() => setIsPickerOpen(true)}
+            onClick={(e) => { e.stopPropagation(); setIsPickerOpen(true); }}
             placeholder="⚡"
             readOnly
             value={formData.emoji}
@@ -70,8 +61,9 @@ export const IdentityStep = ({ formData, updateFormData }: StepProps) => {
             aria-expanded={isPickerOpen}
             aria-haspopup="dialog"
             className="btn btn-secondary min-h-14 sm:px-4"
-            onClick={() => setIsPickerOpen((open) => !open)}
+            onClick={(e) => { e.stopPropagation(); setIsPickerOpen((open) => !open); }}
             type="button"
+            data-emoji-trigger
           >
             Pick emoji
           </button>
@@ -81,9 +73,16 @@ export const IdentityStep = ({ formData, updateFormData }: StepProps) => {
             className="absolute z-20 mt-3 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-github-border bg-github-card p-2 shadow-glow"
             role="dialog"
           >
-            <div
-              ref={pickerHostRef}
-              className="w-full overflow-hidden rounded-lg [--color-border:rgba(48,54,61,0.9)] [--color-border-over:rgba(88,166,255,0.38)] [--rgb-accent:88,166,255] [--rgb-background:22,27,34] [--rgb-color:230,237,243] [--rgb-input:13,17,23]"
+            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+            <em-emoji-picker
+              ref={pickerRef as any}
+              theme="dark"
+              preview-position="none"
+              skin-tone-position="search"
+              nav-position="bottom"
+              per-line="8"
+              max-frequent-rows="2"
+              style={{ width: '100%', height: '350px', '--rgb-accent': '88,166,255', '--rgb-background': '22,27,34', '--rgb-color': '230,237,243', '--rgb-input': '13,17,23' } as React.CSSProperties}
             />
           </div>
         )}
