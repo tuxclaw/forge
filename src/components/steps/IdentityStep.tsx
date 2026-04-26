@@ -1,3 +1,4 @@
+import 'emoji-mart';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StepProps } from '../../types';
 
