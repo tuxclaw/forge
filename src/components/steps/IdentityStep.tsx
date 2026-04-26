@@ -1,37 +1,23 @@
-import 'emoji-mart';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { EmojiPicker } from '../EmojiPicker';
 import type { StepProps } from '../../types';
 
 export const IdentityStep = ({ formData, updateFormData }: StepProps) => {
   const [isPickerOpen, setIsPickerOpen] = useState(false);
-  const pickerRef = useRef<HTMLElement | null>(null);
-
-  const handleEmojiSelect = useCallback((emoji: { native: string }) => {
-    updateFormData({ emoji: emoji.native });
-    setIsPickerOpen(false);
-  }, [updateFormData]);
 
   useEffect(() => {
     if (!isPickerOpen) return undefined;
 
-    const picker = pickerRef.current;
-    if (picker) {
-      // emoji-mart web component uses onEmojiSelect as a prop, not an event
-      (picker as any).onEmojiSelect = handleEmojiSelect;
-    }
-
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
-      if (!target.closest('em-emoji-picker') && !target.closest('[data-emoji-trigger]')) {
+      if (!target.closest('[data-emoji-picker]') && !target.closest('[data-emoji-trigger]')) {
         setIsPickerOpen(false);
       }
     };
 
     document.addEventListener('click', handleClickOutside);
-    return () => {
-      document.removeEventListener('click', handleClickOutside);
-    };
-  }, [isPickerOpen, handleEmojiSelect]);
+    return () => document.removeEventListener('click', handleClickOutside);
+  }, [isPickerOpen]);
 
   return (
     <div className="space-y-5">
@@ -67,20 +53,10 @@ export const IdentityStep = ({ formData, updateFormData }: StepProps) => {
           </button>
         </div>
         {isPickerOpen && (
-          <div
-            className="absolute z-20 mt-3 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-github-border bg-github-card p-2 shadow-glow"
-            role="dialog"
-          >
-            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-            <em-emoji-picker
-              ref={pickerRef as any}
-              theme="dark"
-              preview-position="none"
-              skin-tone-position="search"
-              nav-position="bottom"
-              per-line="8"
-              max-frequent-rows="2"
-              style={{ width: '100%', height: '350px', '--rgb-accent': '88,166,255', '--rgb-background': '22,27,34', '--rgb-color': '230,237,243', '--rgb-input': '13,17,23' } as React.CSSProperties}
+          <div className="absolute z-20 mt-3" data-emoji-picker>
+            <EmojiPicker
+              onSelect={(emoji) => updateFormData({ emoji })}
+              onClose={() => setIsPickerOpen(false)}
             />
           </div>
         )}
