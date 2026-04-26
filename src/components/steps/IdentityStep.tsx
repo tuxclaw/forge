@@ -1,18 +1,23 @@
-
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StepProps } from '../../types';
 
 export const IdentityStep = ({ formData, updateFormData }: StepProps) => {
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const pickerRef = useRef<HTMLElement | null>(null);
 
+  const handleEmojiSelect = useCallback((emoji: { native: string }) => {
+    updateFormData({ emoji: emoji.native });
+    setIsPickerOpen(false);
+  }, [updateFormData]);
+
   useEffect(() => {
     if (!isPickerOpen) return undefined;
 
-    const handleEmojiSelect = (e: CustomEvent) => {
-      updateFormData({ emoji: e.detail.native });
-      setIsPickerOpen(false);
-    };
+    const picker = pickerRef.current;
+    if (picker) {
+      // emoji-mart web component uses onEmojiSelect as a prop, not an event
+      (picker as any).onEmojiSelect = handleEmojiSelect;
+    }
 
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
@@ -21,19 +26,11 @@ export const IdentityStep = ({ formData, updateFormData }: StepProps) => {
       }
     };
 
-    const picker = pickerRef.current;
-    if (picker) {
-      picker.addEventListener('emoji-select', handleEmojiSelect as EventListener);
-    }
     document.addEventListener('click', handleClickOutside);
-
     return () => {
-      if (picker) {
-        picker.removeEventListener('emoji-select', handleEmojiSelect as EventListener);
-      }
       document.removeEventListener('click', handleClickOutside);
     };
-  }, [isPickerOpen, updateFormData]);
+  }, [isPickerOpen, handleEmojiSelect]);
 
   return (
     <div className="space-y-5">
