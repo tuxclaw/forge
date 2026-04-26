@@ -32,7 +32,10 @@ export const EmojiPicker = ({ onSelect, onClose }: EmojiPickerProps) => {
   const [search, setSearch] = useState('');
 
   const categories = Object.entries(EMOJI_CATEGORIES);
-  const emojis = EMOJI_CATEGORIES[activeCategory as keyof typeof EMOJI_CATEGORIES] || [];
+  const allEmojis = Object.values(EMOJI_CATEGORIES).flat();
+  const emojis = search
+    ? allEmojis
+    : EMOJI_CATEGORIES[activeCategory as keyof typeof EMOJI_CATEGORIES] || [];
 
   return (
     <div
